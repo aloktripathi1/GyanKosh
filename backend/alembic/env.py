@@ -1,5 +1,4 @@
 import sys
-import time
 from logging.config import fileConfig
 from pathlib import Path
 
@@ -72,26 +71,13 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
 
-    max_retries = 5
-    retry_count = 0
-    while retry_count < max_retries:
-        try:
-            with connectable.connect() as connection:
-                context.configure(
-                    connection=connection, target_metadata=target_metadata
-                )
+    with connectable.connect() as connection:
+        context.configure(
+            connection=connection, target_metadata=target_metadata
+        )
 
-                with context.begin_transaction():
-                    context.run_migrations()
-            return
-        except Exception as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise
-            wait_time = 2 ** retry_count
-            print(f"Database connection failed (attempt {retry_count}/{max_retries}): {e}")
-            print(f"Retrying in {wait_time}s...")
-            time.sleep(wait_time)
+        with context.begin_transaction():
+            context.run_migrations()
 
 
 if context.is_offline_mode():
