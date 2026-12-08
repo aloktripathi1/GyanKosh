@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" font-family="Inter, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="1500" fill="#ffffff"/>
+<text x="40" y="48" font-size="30" font-weight="800" fill="#0f172a" text-anchor="start">GyanKosh architecture</text>
+<text x="40" y="76" font-size="17" font-weight="400" fill="#475569" text-anchor="start">A fixed 10-stage LLM pipeline: 7 model stages, 3 code stages</text>
+<rect x="730" y="34" width="20" height="20" rx="5" fill="#e7eefb" stroke="#3b66b0" stroke-width="2"/>
+<text x="758" y="50" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Code</text>
+<rect x="840" y="34" width="20" height="20" rx="5" fill="#e5f5ea" stroke="#2f8f55" stroke-width="2"/>
+<text x="868" y="50" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Claude Haiku</text>
+<rect x="1015" y="34" width="20" height="20" rx="5" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="1043" y="50" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Claude Sonnet</text>
+<rect x="330" y="105" width="540" height="70" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="600.0" y="136.0" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">React + Vite web app</text>
+<text x="600.0" y="162.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Vercel</text>
+<path d="M600 177 L600 213" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="614" y="200" font-size="15" font-weight="400" fill="#475569" text-anchor="start">REST, progress over SSE</text>
+<rect x="170" y="215" width="860" height="92" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="600.0" y="245.5" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">FastAPI, single web process (Render)</text>
+<text x="600.0" y="271.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Shared API key  ·  rate limit on upload and regenerate</text>
+<text x="600.0" y="294.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Upload stores the file, creates a job, reuses cached stages 1-3 when inputs match</text>
+<path d="M600 309 L600 347" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="614" y="333" font-size="15" font-weight="400" fill="#475569" text-anchor="start">background task, or recovery on startup</text>
+<rect x="50" y="350" width="1100" height="940" rx="18" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="78" y="384" font-size="20" font-weight="800" fill="#0f172a" text-anchor="start">Orchestrator</text>
+<text x="78" y="409" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Checkpoint after every stage  ·  3 attempts with backoff  ·  600 s timeout  ·  one runner per job (advisory lock)</text>
+<text x="78" y="447" font-size="14" font-weight="700" fill="#64748b" text-anchor="start">UNDERSTAND</text>
+<rect x="250" y="432" width="700" height="82" rx="12" fill="#e7eefb" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="469.0" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">1  Parse</text>
+<text x="600.0" y="495.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Text, tables, equations. Sonnet vision OCR only for scanned pages</text>
+<path d="M600 516 L600 536" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="538" width="700" height="70" rx="12" fill="#e5f5ea" stroke="#2f8f55" stroke-width="2"/>
+<text x="600.0" y="569.0" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">2  Classify</text>
+<text x="600.0" y="595.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Subject, grade, topic, language</text>
+<path d="M600 610 L600 630" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="632" width="700" height="92" rx="12" fill="#e5f5ea" stroke="#2f8f55" stroke-width="2"/>
+<text x="600.0" y="662.5" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">3  Extract knowledge</text>
+<text x="600.0" y="688.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">One call per 60,000-character batch</text>
+<text x="600.0" y="711.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Code locates each quote in the source and drops misses</text>
+<path d="M600 726 L600 760" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="78" y="748" font-size="14" font-weight="700" fill="#64748b" text-anchor="start">PLAN</text>
+<rect x="250" y="762" width="700" height="70" rx="12" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="600.0" y="793.0" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">4  Plan class periods</text>
+<text x="600.0" y="819.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">At most 12 periods, with durations</text>
+<path d="M600 834 L600 884" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="78" y="866" font-size="14" font-weight="700" fill="#64748b" text-anchor="start">GENERATE</text>
+<rect x="78" y="886" width="1044" height="150" rx="14" fill="#fffaf3" stroke="#c2701c" stroke-width="1.5"/>
+<text x="600" y="912" font-size="15" font-weight="600" fill="#7c4a12" text-anchor="middle">Run in parallel. Every item must cite extracted knowledge</text>
+<rect x="96" y="924" width="240" height="92" rx="12" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="216.0" y="965.0" font-size="19" font-weight="700" fill="#0f172a" text-anchor="middle">5  Lessons</text>
+<text x="216.0" y="991.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">plan + extraction</text>
+<rect x="352" y="924" width="240" height="92" rx="12" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="472.0" y="965.0" font-size="19" font-weight="700" fill="#0f172a" text-anchor="middle">6  Activities</text>
+<text x="472.0" y="991.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">plan + extraction</text>
+<rect x="608" y="924" width="240" height="92" rx="12" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="728.0" y="965.0" font-size="19" font-weight="700" fill="#0f172a" text-anchor="middle">7  Assessments</text>
+<text x="728.0" y="991.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">plan + extraction</text>
+<rect x="864" y="924" width="240" height="92" rx="12" fill="#fdeedc" stroke="#c2701c" stroke-width="2"/>
+<text x="984.0" y="965.0" font-size="19" font-weight="700" fill="#0f172a" text-anchor="middle">8  Learning gaps</text>
+<text x="984.0" y="991.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">extraction only</text>
+<path d="M600 1038 L600 1072" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="78" y="1060" font-size="14" font-weight="700" fill="#64748b" text-anchor="start">VERIFY AND PUBLISH</text>
+<rect x="250" y="1074" width="700" height="92" rx="12" fill="#e7eefb" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="1104.5" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">9  Validate</text>
+<text x="600.0" y="1130.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Schema, citations, completeness, period numbering, answer keys</text>
+<text x="600.0" y="1153.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Reports problems on the package, does not block publishing</text>
+<path d="M600 1168 L600 1190" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="1192" width="700" height="70" rx="12" fill="#e7eefb" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="1223.0" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">10  Publish</text>
+<text x="600.0" y="1249.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Teacher Knowledge Package + 3 PDFs</text>
+<path d="M300 1292 L300 1348" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M900 1292 L900 1348" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="314" y="1325" font-size="15" font-weight="400" fill="#475569" text-anchor="start">checkpoints, package</text>
+<text x="914" y="1325" font-size="15" font-weight="400" fill="#475569" text-anchor="start">uploads, PDFs</text>
+<rect x="60" y="1350" width="500" height="100" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="310.0" y="1384.5" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">Postgres</text>
+<text x="310.0" y="1410.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">documents  ·  jobs  ·  tkp_versions</text>
+<text x="310.0" y="1433.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">SSE endpoint polls the job row every 2 s</text>
+<rect x="640" y="1350" width="500" height="100" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="890.0" y="1384.5" font-size="21" font-weight="700" fill="#0f172a" text-anchor="middle">Local disk</text>
+<text x="890.0" y="1410.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Behind a StorageBackend interface</text>
+<text x="890.0" y="1433.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Not persistent on Render's free tier</text>
+<text x="600" y="1482" font-size="16" font-weight="600" fill="#475569" text-anchor="middle">No agent chooses the next step. No vector retrieval. Tool-use is only for structured output.</text>
+</svg>

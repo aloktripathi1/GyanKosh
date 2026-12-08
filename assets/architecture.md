@@ -2,9 +2,9 @@
 
 ![GyanKosh architecture](./architecture.png)
 
-Source: [`architecture.dot`](./architecture.dot). Rebuild with `dot -Tpng architecture.dot -o architecture.png`.
+Source: [`architecture.svg`](./architecture.svg). Rebuild with `rsvg-convert -w 1800 architecture.svg -o architecture.png`.
 
-GyanKosh is a **fixed, multi-stage LLM pipeline**, not a multi-agent system. No stage chooses the next step, calls tools, or talks to another stage. It also does no retrieval: there are no embeddings or vector store, each stage receives its inputs directly.
+GyanKosh is a **fixed, multi-stage LLM pipeline**, not a multi-agent system. No stage chooses the next step or talks to another stage. Tool-use is forced only to get schema-valid output. It also does no retrieval: there are no embeddings or vector store, each stage receives its inputs directly.
 
 | Stage | Runs on | Input |
 |---|---|---|
