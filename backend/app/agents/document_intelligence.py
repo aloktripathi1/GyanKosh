@@ -42,6 +42,12 @@ class DocumentIntelligenceInput:
         self.document_type_hint = document_type_hint
 
 
+def _table_text(rows: list[list[str]]) -> str:
+    """Tables must live in section.text: prompts read only that, and a quote can
+    only be grounded against it."""
+    return "\n".join(" | ".join(cell.strip() for cell in row) for row in rows if any(c.strip() for c in row))
+
+
 def _find_equations(section_id: str, text: str, page: int | None) -> list[EquationBlock]:
     equations = []
     for i, line in enumerate(text.splitlines()):
@@ -155,12 +161,13 @@ def _parse_docx(document_id: str, content: bytes) -> DocumentIntelligenceOutput:
 
     for t_index, table in enumerate(doc.tables):
         rows = [[cell.text for cell in row.cells] for row in table.rows]
+        raw_text_parts.append(_table_text(rows))
         sections.append(
             DocumentSection(
                 id=f"table-{t_index}",
                 heading=None,
                 level=1,
-                text="",
+                text=_table_text(rows),
                 tables=[TableBlock(id=f"table-{t_index}", rows=rows)],
             )
         )
@@ -215,6 +222,8 @@ def _parse_pptx(document_id: str, content: bytes) -> DocumentIntelligenceOutput:
                     texts.remove(candidate)
                     break
 
+        # Appended after title inference so a table row is never taken as the heading.
+        texts.extend(_table_text(t.rows) for t in tables)
         text = "\n".join(texts)
         raw_text_parts.append(f"{heading or ''}\n{text}")
         sections.append(

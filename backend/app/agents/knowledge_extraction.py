@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from app.llm.client import ModelTier, structured_call
-from app.llm.prompts.knowledge_extraction import SYSTEM_PROMPT, build_user_prompt
+from app.llm.prompts.knowledge_extraction import SYSTEM_PROMPT, build_batches, build_user_prompt
 from app.schemas.common import SourceSpan
 from app.schemas.document_intelligence import DocumentIntelligenceOutput
 from app.schemas.knowledge_extraction import (
@@ -133,13 +133,29 @@ def _finalize_list(
     return items
 
 
+def _merge(drafts: list[_KnowledgeExtractionDraft]) -> _KnowledgeExtractionDraft:
+    """Concatenate per-batch results, dropping items repeated across batches."""
+    merged = {}
+    for field in _KnowledgeExtractionDraft.model_fields:
+        unique = {}
+        for d in drafts:
+            for item in getattr(d, field):
+                unique.setdefault(" ".join(item.text.split()).casefold(), item)
+        merged[field] = list(unique.values())
+    return _KnowledgeExtractionDraft(**merged)
+
+
 def run(input: DocumentIntelligenceOutput) -> KnowledgeExtractionOutput:
-    draft = structured_call(
-        tier=ModelTier.CHEAP,
-        system_prompt=SYSTEM_PROMPT,
-        user_prompt=build_user_prompt(input),
-        output_schema=_KnowledgeExtractionDraft,
-    )
+    drafts = [
+        structured_call(
+            tier=ModelTier.CHEAP,
+            system_prompt=SYSTEM_PROMPT,
+            user_prompt=build_user_prompt(batch),
+            output_schema=_KnowledgeExtractionDraft,
+        )
+        for batch in build_batches(input)
+    ]
+    draft = _merge(drafts)
 
     return KnowledgeExtractionOutput(
         objectives=_finalize_list(input, GroundedItem, draft.objectives),

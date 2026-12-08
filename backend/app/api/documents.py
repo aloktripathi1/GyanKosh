@@ -1,15 +1,18 @@
 import hashlib
 import io
 import uuid
+from pathlib import PurePosixPath
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.agents.document_type_hints import ALL_HINTS
 from app.api.deps import require_api_key
+from app.api.rate_limit import limit_llm_requests
 from app.db import get_db
 from app.models.document import Document
 from app.models.job import Job
+from app.pipeline_version import PIPELINE_VERSION, PIPELINE_VERSION_KEY
 from app.schemas.entities import DocumentCreateResponse, DocumentRead
 from app.storage import get_storage
 from app.tasks.pipeline_tasks import run_job_in_background
@@ -41,7 +44,7 @@ def _content_type_matches_bytes(file_type: str, contents: bytes) -> bool:
     return signature is None or contents.startswith(signature)
 
 
-@router.post("", response_model=DocumentCreateResponse, status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(require_api_key)])
+@router.post("", response_model=DocumentCreateResponse, status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(require_api_key), Depends(limit_llm_requests)])
 async def upload_document(
     file: UploadFile,
     background_tasks: BackgroundTasks,
@@ -68,7 +71,11 @@ async def upload_document(
         )
     content_hash = hashlib.sha256(contents).hexdigest()
     document_id = uuid.uuid4()
-    storage_key = f"documents/{document_id}/{file.filename}"
+    # The client controls the filename: keep only its last component.
+    safe_name = PurePosixPath((file.filename or "").replace("\\", "/")).name
+    if safe_name in ("", ".", ".."):
+        safe_name = f"upload.{file_type}"
+    storage_key = f"documents/{document_id}/{safe_name}"
 
     storage = get_storage()
     storage.save(storage_key, io.BytesIO(contents))
@@ -84,10 +91,17 @@ async def upload_document(
     db.add(document)
     db.flush()
 
-    cached_stage_results = _find_cached_stage_results(db, content_hash)
+    cached_stage_results = _find_cached_stage_results(
+        db, content_hash, file_type, document_type_hint, teaching_context or None
+    )
+    if "document_intelligence" in cached_stage_results:
+        cached_stage_results["document_intelligence"] = {
+            **cached_stage_results["document_intelligence"],
+            "document_id": str(document.id),
+        }
     job = Job(
         document_id=document.id,
-        stage_results=cached_stage_results,
+        stage_results={**cached_stage_results, PIPELINE_VERSION_KEY: PIPELINE_VERSION},
         teaching_context=teaching_context or None,
     )
     db.add(job)
@@ -100,14 +114,28 @@ async def upload_document(
     return DocumentCreateResponse(document=DocumentRead.model_validate(document), job_id=job.id)
 
 
-def _find_cached_stage_results(db: Session, content_hash: str) -> dict:
-    prior_job = (
+def _find_cached_stage_results(
+    db: Session, content_hash: str, file_type: str, document_type_hint: str | None, teaching_context: str | None
+) -> dict:
+    """Reuse early stages only when everything that shapes them is unchanged:
+    bytes, parser, parser hint, teacher context, and the prompts/models/parser code."""
+    prior_jobs = (
         db.query(Job)
         .join(Document, Job.document_id == Document.id)
-        .filter(Document.content_hash == content_hash)
+        .filter(
+            Document.content_hash == content_hash,
+            Document.file_type == file_type,
+            Document.document_type_hint == document_type_hint,
+            Job.teaching_context == teaching_context,
+        )
         .order_by(Job.created_at.desc())
-        .first()
+        .limit(10)
+        .all()
     )
-    if prior_job is None:
-        return {}
-    return {stage: prior_job.stage_results[stage] for stage in _CACHEABLE_STAGES if stage in prior_job.stage_results}
+    for prior in prior_jobs:
+        if prior.stage_results.get(PIPELINE_VERSION_KEY) != PIPELINE_VERSION:
+            continue
+        cached = {s: prior.stage_results[s] for s in _CACHEABLE_STAGES if s in prior.stage_results}
+        if cached:
+            return cached
+    return {}

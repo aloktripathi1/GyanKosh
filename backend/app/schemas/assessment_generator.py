@@ -34,6 +34,7 @@ class NumericalQuestion(BaseModel):
     correct_answer: float
     tolerance: float = 0.0
     solution_steps: list[str]
+    answer_expression: str | None = None
     source_spans: list[SourceSpan]
 
 

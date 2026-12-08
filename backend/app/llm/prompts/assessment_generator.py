@@ -6,7 +6,10 @@ teaching plan, produce MCQs (with options, correct_option_index, and an
 explanation), short-answer questions, long-answer questions, and numerical
 questions (where the subject matter supports them — leave the list empty
 otherwise), each with a model answer/solution and a grading rubric or solution
-steps. Every question must cite `grounding_refs`: a list of exact `text` strings
+steps. For every numerical question also set `answer_expression`: pure arithmetic
+with the question's numbers substituted, which evaluates to correct_answer (e.g.
+"220 / 44" or "sqrt(2 * 9.8 * 5)"). Allowed: numbers, + - * / **, parentheses,
+sqrt, sin, cos, tan, radians, pi. No variables or units. Every question must cite `grounding_refs`: a list of exact `text` strings
 copied verbatim from the extracted knowledge items below that the question
 tests. Never invent facts not supported by the extracted knowledge."""
 

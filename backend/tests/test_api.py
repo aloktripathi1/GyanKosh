@@ -35,6 +35,12 @@ class _FakeQuery:
     def first(self):
         return None
 
+    def limit(self, *a, **k):
+        return self
+
+    def all(self):
+        return []
+
 
 class _FakeDBSession:
     def __init__(self):

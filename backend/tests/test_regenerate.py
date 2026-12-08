@@ -80,6 +80,11 @@ def _job_with_doc_intel():
     return job
 
 
+@pytest.fixture(autouse=True)
+def _no_pdf_rendering(monkeypatch):
+    monkeypatch.setattr(regenerate, "_render_pdfs", lambda tkp: {"lesson_plans": "rerendered"})
+
+
 def test_regenerate_teaching_plan_updates_field_and_revalidates(monkeypatch):
     job = _job_with_doc_intel()
     tkp = _tkp_version(job.id)
@@ -95,6 +100,7 @@ def test_regenerate_teaching_plan_updates_field_and_revalidates(monkeypatch):
 
     assert updated.teaching_plan["planning_rationale"] == "regenerated"
     assert updated.validation_report is not None
+    assert updated.pdf_paths == {"lesson_plans": "rerendered"}
 
 
 def test_regenerate_rejects_unknown_section():
