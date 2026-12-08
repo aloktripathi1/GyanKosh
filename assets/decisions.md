@@ -47,7 +47,7 @@
 
 ## Cutting cost: routing, caching, and not re-billing the same document
 
-Every LLM call goes through one function, `structured_call` in `llm/client.py`, which let me apply cost controls in one place instead of scattered across eight agents.
+Every LLM call goes through one function, `structured_call` in `llm/client.py`, which let me apply cost controls in one place instead of scattered across the model stages.
 
 - Model tiering. Classification and knowledge extraction go to Haiku, since they're closer to structured parsing than generation. Planning, content generation, activity generation, assessment generation, and gap analysis go to Sonnet, since they require actual reasoning about pedagogy. This isn't a blanket policy in either direction, it's tied to which stages need the stronger model's judgment.
 - Prompt caching. The system prompt and tool schema for a given stage don't change between calls, only the document content does, so I mark the system prompt block as `cache_control: ephemeral`. This pays off specifically on retries, since a failed attempt hits a cache instead of paying full price again, and across different documents hitting the same stage within the cache window.
@@ -62,7 +62,7 @@ Every LLM call goes through one function, `structured_call` in `llm/client.py`, 
 
 ## Grounding: checking against the source, not asking a second model
 
-- Every factual claim traces back to an actual location in the source document. In stage 3, every extracted objective, concept, definition, formula, and misconception comes with a verbatim quote and the exact section it came from. Every later stage that generates something has to cite which stage 3 item it's grounded in, using a real quote, not a paraphrase. I resolve that citation with a tiered match: exact string match first, then a whitespace-normalized match, then a fuzzy match with `rapidfuzz` as a fallback for minor formatting drift. If none of those match, the citation is rejected and the stage fails and retries.
+- Generated items cite extracted knowledge that carries a location in the source document. This checks that the citation is real, not that the claim follows from it. In stage 3, every extracted objective, concept, definition, formula, and misconception comes with a verbatim quote and the exact section it came from. Every later stage that generates something has to cite which stage 3 item it's grounded in, using a real quote, not a paraphrase. I resolve that citation with a tiered match: exact string match first, then a whitespace-normalized match, then a fuzzy match with `rapidfuzz` as a fallback for minor formatting drift. If none of those match, the citation is rejected and the stage fails and retries.
 - I considered a second LLM call that reviews the first one's output and flags anything that looks hallucinated, and decided against it. It doesn't actually solve the problem, it just adds another model that can also be wrong, and now I have two unreliable checks instead of one, with no way to know which to trust when they disagree.
 - The real cost of the stricter design: I'd rather have a system that sometimes fails a stage because it can't prove a claim is grounded than one that publishes a plausible-sounding sentence nobody checked. That cost showed up directly while building the sample outputs, described below.
 

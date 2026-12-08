@@ -1,0 +1,36 @@
+digraph gyankosh {
+  rankdir=TB; nodesep=0.25; ranksep=0.32; dpi=170; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#555555", fillcolor="white", margin="0.14,0.07"];
+  edge [color="#555555", fontname="DejaVu Sans", fontsize=9];
+
+  ui  [label="React SPA (Vercel)"];
+  api [label="FastAPI, one web process (Render)\nshared API key, rate limit on upload/regenerate"];
+  db  [label="Postgres\ndocuments, jobs (stage checkpoints), tkp_versions", shape=cylinder];
+  fs  [label="Local disk behind StorageBackend\nuploads, PDFs", shape=folder];
+
+  subgraph cluster_orch {
+    label="Orchestrator: fixed order, checkpoint per stage, 3 attempts, 600s timeout\nresumes unfinished jobs on startup (advisory lock)";
+    fontname="DejaVu Sans"; fontsize=10; style="rounded"; color="#888888";
+    s1 [label="1 Parse  [code]\nOCR via Sonnet only for scanned pages", fillcolor="#e8eef7"];
+    s2 [label="2 Classify  [Haiku]", fillcolor="#fdf0dc"];
+    s3 [label="3 Extract knowledge  [Haiku, batched]\ncode locates every quote, drops misses", fillcolor="#fdf0dc"];
+    s4 [label="4 Plan periods  [Sonnet]", fillcolor="#fdf0dc"];
+    s5 [label="5 Lessons\n[Sonnet]", fillcolor="#fdf0dc"];
+    s6 [label="6 Activities\n[Sonnet]", fillcolor="#fdf0dc"];
+    s7 [label="7 Assessments\n[Sonnet]", fillcolor="#fdf0dc"];
+    s8 [label="8 Learning gaps\n[Sonnet]", fillcolor="#fdf0dc"];
+    s9 [label="9 Validate  [code]\ncitations, completeness, numbering, answer keys\nreports problems, does not block publishing", fillcolor="#e8eef7"];
+    s10 [label="10 Publish  [code]\nTKP record to Postgres, 3 PDFs to disk", fillcolor="#e8eef7"];
+    {rank=same; s5; s6; s7; s8}
+    s1 -> s2 -> s3 -> s4;
+    s4 -> {s5 s6 s7};
+    s3 -> s8;
+    {s5 s6 s7 s8} -> s9;
+    s9 -> s10;
+  }
+
+  ui -> api [label="REST + SSE", dir=both];
+  api -> s1 [label="background task"];
+  api -> db [label="SSE polls every 2s", dir=both];
+  api -> fs;
+}

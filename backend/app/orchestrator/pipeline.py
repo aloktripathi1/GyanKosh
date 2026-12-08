@@ -23,7 +23,7 @@ from app.schemas.teaching_planner import TeachingPlanOutput
 from app.schemas.validation import ValidationReport
 from app.storage import get_storage
 from app.storage.base import StorageBackend
-from app.validation import consistency_check, grounding_check, schema_check
+from app.validation import answer_check, consistency_check, grounding_check, schema_check
 
 logger = logging.getLogger("gyankosh.orchestrator")
 
@@ -133,7 +133,10 @@ def _run_validation(job: Job) -> ValidationReport:
     schema_result = schema_check.check(cls.model_dump(mode="json"), ClassificationOutput)
     return ValidationReport(
         schema_check=schema_result,
-        grounding_check=grounding_check.check(ek, content, activities, assessments, gaps),
+        grounding_check=grounding_check.check(
+            ek, content, activities, assessments, gaps, _load(job, "document_intelligence", DocumentIntelligenceOutput)
+        ),
+        answer_check=answer_check.check(assessments),
         completeness_check=consistency_check.check_completeness(plan, content, activities, assessments),
         consistency_check=consistency_check.check_consistency(plan, content, activities, assessments),
     )

@@ -58,6 +58,7 @@ class _DraftNumerical(BaseModel):
     correct_answer: float
     tolerance: float = 0.0
     solution_steps: list[str]
+    answer_expression: str | None = None
     grounding_refs: list[str]
 
 
@@ -119,6 +120,7 @@ def run(input: AssessmentGeneratorInput) -> AssessmentGenerationOutput:
                     correct_answer=q.correct_answer,
                     tolerance=q.tolerance,
                     solution_steps=q.solution_steps,
+                    answer_expression=q.answer_expression,
                     source_spans=resolve_grounding_refs(ek, q.grounding_refs),
                 )
                 for q in dp.numerical

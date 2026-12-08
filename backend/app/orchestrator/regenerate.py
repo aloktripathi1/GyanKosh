@@ -1,8 +1,11 @@
+from datetime import datetime, timezone
+
 from sqlalchemy.orm import Session
 
 from app.models.job import Job
 from app.models.tkp_version import TKPVersion
 from app.orchestrator import stage_runners
+from app.publishing.pdf_renderer import render_assessment_book, render_lesson_plans, render_teacher_guide
 from app.schemas.activity_generator import ActivityGenerationOutput
 from app.schemas.assessment_generator import AssessmentGenerationOutput
 from app.schemas.classification import ClassificationOutput
@@ -11,8 +14,10 @@ from app.schemas.document_intelligence import DocumentIntelligenceOutput
 from app.schemas.gap_analysis import GapAnalysisOutput
 from app.schemas.knowledge_extraction import KnowledgeExtractionOutput
 from app.schemas.teaching_planner import TeachingPlanOutput
+from app.schemas.tkp import TeacherKnowledgePackage
+from app.storage import get_storage
 from app.schemas.validation import ValidationReport
-from app.validation import consistency_check, grounding_check, schema_check
+from app.validation import answer_check, consistency_check, grounding_check, schema_check
 
 REGENERATABLE_SECTIONS = (
     "classification",
@@ -63,6 +68,23 @@ def _regenerate_field(section: str, tkp_version: TKPVersion, job: Job) -> dict:
     raise RegenerationError(f"Section '{section}' is not regeneratable")
 
 
+def _render_pdfs(tkp_version: TKPVersion) -> dict:
+    tkp = TeacherKnowledgePackage.model_validate(
+        {
+            "job_id": str(tkp_version.job_id),
+            "version": tkp_version.version or 1,
+            "published_at": tkp_version.published_at or datetime.now(timezone.utc),
+            **{name: getattr(tkp_version, name) for name in (*REGENERATABLE_SECTIONS, "validation_report")},
+        }
+    )
+    storage = get_storage()
+    return {
+        "lesson_plans": render_lesson_plans(tkp, storage),
+        "teacher_guide": render_teacher_guide(tkp, storage),
+        "assessment_book": render_assessment_book(tkp, storage),
+    }
+
+
 def regenerate_section(db: Session, tkp_version: TKPVersion, section: str) -> TKPVersion:
     if section not in REGENERATABLE_SECTIONS:
         raise RegenerationError(f"Section '{section}' is not regeneratable")
@@ -81,7 +103,10 @@ def regenerate_section(db: Session, tkp_version: TKPVersion, section: str) -> TK
             ActivityGenerationOutput.model_validate(tkp_version.activities),
             AssessmentGenerationOutput.model_validate(tkp_version.assessments),
             GapAnalysisOutput.model_validate(tkp_version.learning_gaps),
+            # a regenerated extraction is checked against the same parsed source
+            _doc_intel(job) if "document_intelligence" in job.stage_results else None,
         ),
+        answer_check=answer_check.check(AssessmentGenerationOutput.model_validate(tkp_version.assessments)),
         completeness_check=consistency_check.check_completeness(
             TeachingPlanOutput.model_validate(tkp_version.teaching_plan),
             PeriodContentOutput.model_validate(tkp_version.period_content),
@@ -96,6 +121,8 @@ def regenerate_section(db: Session, tkp_version: TKPVersion, section: str) -> TK
         ),
     )
     tkp_version.validation_report = validation_report.model_dump(mode="json")
+    # Without this the downloadable PDFs keep showing the pre-regeneration text.
+    tkp_version.pdf_paths = _render_pdfs(tkp_version)
 
     db.commit()
     db.refresh(tkp_version)

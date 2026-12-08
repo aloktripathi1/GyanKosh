@@ -101,7 +101,7 @@ def test_stem_document_completes_with_clean_validation(storage):
 def test_humanities_document_completes_with_non_numerical_assessment(storage):
     """The distinctive humanities case: no numerical questions, only short/long
     answer — must still validate as complete, not be penalized for adapting."""
-    span = SourceSpan(section_id="s1", start_char=0, end_char=20, quote="The poem uses imagery to evoke loss.")
+    span = SourceSpan(section_id="s1", start_char=0, end_char=36, quote="The poem uses imagery to evoke loss.")
     doc_intel = DocumentIntelligenceOutput(
         document_id="d1", sections=[DocumentSection(id="s1", level=1, text="The poem uses imagery to evoke loss.")],
         raw_text="The poem uses imagery to evoke loss.",

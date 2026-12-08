@@ -144,7 +144,13 @@ function Header({ tkp }) {
 
 function ValidationBadge({ report }) {
   if (!report) return <span className="badge badge-neutral">Not yet validated</span>;
-  const checks = [report.schema_check, report.grounding_check, report.completeness_check, report.consistency_check];
+  const checks = [
+    report.schema_check,
+    report.grounding_check,
+    report.completeness_check,
+    report.consistency_check,
+    report.answer_check,
+  ].filter(Boolean);
   const passed = checks.every((c) => c?.passed);
   return passed ? (
     <span className="badge badge-success">
@@ -250,9 +256,10 @@ function ValidationDetail({ report }) {
   if (!report) return null;
   const rows = [
     ["Structure verified", report.schema_check],
-    ["Every claim traced to your document", report.grounding_check],
+    ["Citations point to your document", report.grounding_check],
     ["All sections generated", report.completeness_check],
-    ["No contradictions across periods", report.consistency_check],
+    ["Period numbering is consistent", report.consistency_check],
+    ...(report.answer_check ? [["Answer keys pass automated checks", report.answer_check]] : []),
   ];
   return (
     <div className="section-block">
@@ -272,7 +279,7 @@ function ValidationDetail({ report }) {
         .filter(([, check]) => check && !check.passed)
         .map(([label, check]) => (
           <div key={label} className="error-banner" style={{ marginTop: "var(--space-2)" }}>
-            <strong>{label}:</strong> {(check.errors || check.violations || check.missing_items || check.conflicts || [])
+            <strong>{label}:</strong> {(check.errors || check.violations || check.missing_items || check.conflicts || check.issues || [])
               .map((v) => (typeof v === "string" ? v : v.claim || v.reason))
               .join("; ")}
           </div>

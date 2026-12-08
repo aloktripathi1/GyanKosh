@@ -21,3 +21,13 @@ def storage(tmp_path):
 def patch_storage(monkeypatch, storage):
     monkeypatch.setattr(pipeline, "get_storage", lambda: storage)
     monkeypatch.setattr(pipeline, "BACKOFF_BASE_SECONDS", 0)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit():
+    from app.api import rate_limit
+
+    rate_limit.reset()

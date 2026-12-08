@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_api_key
+from app.api.rate_limit import limit_llm_requests
 from app.db import get_db
 from app.models.tkp_version import TKPVersion
 from app.orchestrator.regenerate import REGENERATABLE_SECTIONS, RegenerationError, regenerate_section as run_regenerate_section
@@ -32,7 +33,11 @@ def get_tkp(tkp_id: uuid.UUID, db: Session = Depends(get_db)) -> TKPVersionRead:
     return _sign_pdf_paths(TKPVersionRead.model_validate(tkp))
 
 
-@router.post("/{tkp_id}/regenerate/{section}", response_model=TKPVersionRead, dependencies=[Depends(require_api_key)])
+@router.post(
+    "/{tkp_id}/regenerate/{section}",
+    response_model=TKPVersionRead,
+    dependencies=[Depends(require_api_key), Depends(limit_llm_requests)],
+)
 def regenerate_section(tkp_id: uuid.UUID, section: str, body: RegenerateSectionRequest, db: Session = Depends(get_db)) -> TKPVersionRead:
     if section not in REGENERATABLE_SECTIONS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown section: {section}")

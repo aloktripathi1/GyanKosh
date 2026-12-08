@@ -19,10 +19,21 @@ class UnresolvedGroundingRefError(Exception):
 # when citing it (~92 on a real observed compression case) rather than
 # reproducing it character-for-character.
 _MATCH_THRESHOLD = 85
+# token_set_ratio alone returns 100 whenever one side's words are a subset of
+# the other's, so a fabricated sentence containing a one-word keyword item used
+# to resolve. The fuzzy path therefore also requires that most of the *ref's*
+# words really appear in the item, and that it introduces no new number.
+_MIN_REF_COVERAGE = 0.85
 
 
 def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _words(text: str) -> list[str]:
+    # Split on whitespace and punctuation rather than \\w+, which would break
+    # Devanagari words apart at their vowel signs.
+    return [w for w in re.split(r"[\s.,;:!?()\[\]{}\"'“”‘’।]+", text.lower()) if w]
 
 
 def _all_items(extracted_knowledge: KnowledgeExtractionOutput):
@@ -52,6 +63,9 @@ def resolve_grounding_refs(extracted_knowledge: KnowledgeExtractionOutput, refs:
     by_exact = {item.text: item.source_span for item in items}
     by_normalized = {_normalize(item.text): item.source_span for item in items}
 
+    if not refs:
+        raise UnresolvedGroundingRefError("Generated item cites nothing from Stage 3 extracted knowledge")
+
     spans = []
     for ref in refs:
         span = by_exact.get(ref) or by_normalized.get(_normalize(ref))
@@ -66,7 +80,15 @@ def resolve_grounding_refs(extracted_knowledge: KnowledgeExtractionOutput, refs:
 def _best_fuzzy_match(ref: str, items: list) -> SourceSpan | None:
     best_score = 0.0
     best_span = None
+    ref_words = _words(ref)
+    if not ref_words:
+        return None
     for item in items:
+        item_words = set(_words(item.text))
+        if sum(w in item_words for w in ref_words) / len(ref_words) < _MIN_REF_COVERAGE:
+            continue
+        if any(w[0].isdigit() and w not in item_words for w in ref_words):
+            continue
         score = fuzz.token_set_ratio(ref, item.text)
         if score > best_score:
             best_score = score

@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # "https://gyankosh-frontend.onrender.com,https://app.example.com".
     # Defaults to the local Vite dev server only.
     cors_allowed_origins: str = "http://localhost:5173"
+    # Spend guard on upload + regenerate (see api/rate_limit.py).
+    max_llm_requests_per_hour_per_client: int = 10
+    max_llm_requests_per_day: int = 50
 
 
 @lru_cache
