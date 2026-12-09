@@ -51,7 +51,7 @@ export default function Upload() {
         <div className="stack hero-in">
           <span className="eyebrow">A teaching co-pilot</span>
           <h1 style={{ maxWidth: "22ch" }}>
-            Turn any document into a <span className="highlight-mark">ready-to-teach</span> package
+            Turn a teaching document into a <span className="highlight-mark">draft</span> lesson package
           </h1>
           <p className="subtitle">
             Upload a PDF, DOCX, PPTX, or plain-text document. GyanKosh produces lesson plans, activities,
